@@ -1,12 +1,19 @@
 import Image from "next/image";
 import Icon from "./Icon";
+import WorkProcessVideo from "./WorkProcessVideo";
 import { workExamples } from "@/lib/config";
 
 export default function WorkExamples() {
   return (
     <section id="examples" className="section work-examples">
-      <div className="section-heading"><h2>Примеры работ</h2></div>
-      <p className="examples-intro">{workExamples.some(example => example.image) ? "Посмотрите, как выглядят готовые СРС." : "Скоро здесь появятся фотографии наших СРС."}</p>
+      <div className="work-reel">
+        <div className="work-reel-copy">
+          <span className="work-reel-kicker">Процесс работы</span>
+          <div className="section-heading"><h2>Примеры работ</h2></div>
+          <p className="examples-intro">{workExamples.some(example => example.image) ? "Посмотрите, как выглядят готовые СРС." : "Скоро здесь появятся фотографии наших СРС."}</p>
+        </div>
+        <WorkProcessVideo />
+      </div>
       <div className="examples-grid">
         {workExamples.map((example, index) => (
           <figure className="example-card" key={index}>

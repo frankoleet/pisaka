@@ -13,6 +13,7 @@ export const tariff: Tariff = {
 export const QR_IMAGE_URL = "/payment-qr.jpg";
 export const siteConfig = {
   name: "pisaka",
+  heroVideo: "", // Добавьте ролик в public и укажите путь, например /hero-writing.mp4.
   includedServices: "В стоимость входят составление текста по вашей теме, оформление и написание текста на листе А4.",
   minSheets: 1, maxSheets: 100,
   sheetDescription: "Один лист — одна заполненная сторона А4.", // TODO: подтвердить формат.

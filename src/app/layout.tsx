@@ -3,6 +3,8 @@ import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import "./pisaka.css";
+import "./hero.css";
+import "./work-video.css";
 import { siteUrl } from "@/lib/seo";
 const manrope = localFont({ src: "./fonts/Manrope.ttf", variable: "--font-manrope", display: "swap", weight: "200 800" });
 export const metadata: Metadata = {

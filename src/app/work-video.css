@@ -1,0 +1,136 @@
+.work-reel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(330px, 36vw, 440px);
+  margin-bottom: 24px;
+  padding: clamp(28px, 4vw, 52px);
+  overflow: hidden;
+  border: 1px solid #8db8d94d;
+  border-radius: 24px;
+  background: #162130;
+  box-shadow: 0 22px 50px #0006, inset 0 1px 0 #ffffff1a;
+}
+
+.work-reel-media {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+}
+
+.work-reel-media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 53%;
+}
+
+.work-reel-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #080e18ed 0%, #09121fc9 31%, #0a12213d 72%),
+    linear-gradient(0deg, #080d16cc 0%, transparent 58%);
+  pointer-events: none;
+}
+
+.work-reel-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 680px;
+}
+
+.work-reel-kicker {
+  display: block;
+  margin-bottom: 12px;
+  color: #9cccfa;
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .15em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.work-examples .work-reel .section-heading {
+  margin-bottom: 12px;
+}
+
+.work-examples .work-reel .section-heading h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(2.6rem, 5vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -.045em;
+}
+
+.work-examples .work-reel .examples-intro {
+  max-width: 440px;
+  margin: 0;
+  color: #e0e7f0;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 760px) {
+  .work-reel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+    margin-bottom: 20px;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .work-reel-copy {
+    max-width: none;
+    margin-bottom: 20px;
+  }
+
+  .work-reel-kicker {
+    margin-bottom: 7px;
+  }
+
+  .work-examples .work-reel .section-heading {
+    margin-bottom: 8px;
+  }
+
+  .work-examples .work-reel .section-heading h2 {
+    font-size: clamp(2rem, 7vw, 3rem);
+    letter-spacing: -.025em;
+  }
+
+  .work-examples .work-reel .examples-intro {
+    color: var(--muted);
+    font-size: 1rem;
+  }
+
+  .work-reel-media {
+    position: relative;
+    z-index: 0;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border: 1px solid #8db8d94d;
+    border-radius: 18px;
+    background: #162130 url("/works/writing-process-poster.webp") center / cover no-repeat;
+    box-shadow: 0 16px 34px #0005;
+  }
+
+  .work-reel-media video {
+    position: absolute;
+    inset: 0;
+  }
+
+  .work-reel-media::after {
+    background: linear-gradient(0deg, #080d1659, transparent 48%);
+  }
+}

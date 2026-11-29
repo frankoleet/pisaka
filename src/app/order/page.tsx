@@ -5,8 +5,8 @@ import SiteHeader from "@/components/SiteHeader";
 import OrderForm from "@/components/OrderForm";
 
 export const metadata = pageMetadata(
-  "Заказать СРС — расчёт стоимости | pisaka",
-  `Укажите тему и объём СРС. Рассчитайте стоимость: ${tariff.pricePerSheet} сом за лист, срочный заказ — ×${tariff.rushMultiplier}.`,
+  "Заказать СРС в Бишкеке — расчёт стоимости | pisaka",
+  `Закажите рукописную СРС в Бишкеке по своей теме. Укажите объём и рассчитайте стоимость: ${tariff.pricePerSheet} сом за лист А4, срочный заказ — ×${tariff.rushMultiplier}.`,
   "/order",
   "/social/order.jpg",
 );

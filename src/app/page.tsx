@@ -9,8 +9,8 @@ import { formatSom } from "@/lib/pricing";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata(
-  "pisaka — СРС и конспекты на заказ",
-  `Составим СРС по вашей теме и материалам. ${tariff.pricePerSheet} сом за лист А4. Примеры работ, расчёт стоимости и оформление заказа онлайн.`,
+  "СРС и конспекты в Бишкеке на заказ | pisaka",
+  `Рукописные СРС и конспекты в Бишкеке по вашей теме и материалам. ${tariff.pricePerSheet} сом за лист А4. Примеры работ, расчёт стоимости и оформление заказа онлайн.`,
   "/",
 );
 const benefits = [

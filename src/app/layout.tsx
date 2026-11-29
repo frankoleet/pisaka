@@ -11,6 +11,16 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "pisaka — СРС по вашей теме",
   description: "Составим СРС по вашей теме и напечатаем на А4. 45 сом за лист. Рассчитайте стоимость обычного или срочного заказа.",
+  keywords: [
+    "купить СРС в Бишкеке",
+    "заказать СРС в Бишкеке",
+    "СРС на заказ Бишкек",
+    "рукописная СРС",
+    "купить конспекты в Бишкеке",
+    "купить конспект",
+    "конспекты на заказ Бишкек",
+    "рукописные конспекты",
+  ],
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

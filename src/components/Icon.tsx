@@ -8,6 +8,7 @@ const paths = {
   clock: <><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/></>,
   check: <><circle cx="12" cy="12" r="9" pathLength="1"/><path d="m8 12 3 3 5-6" pathLength="1"/></>,
   qr: <path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h-2zM20 14v4h-3v3M21 21h-1"/>,
+  zoom: <><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M7.5 10.5h6M10.5 7.5v6"/></>,
 };
 export default function Icon({ name }: { name: keyof typeof paths }) {
   return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;

@@ -24,8 +24,18 @@ export function editWhatsAppNumber(raw: string, cursor: number) {
 }
 
 export const ORDER_LIMITS = { topic: 300, name: 20, comment: 200 } as const;
+export type PaymentOption = "pay_now" | "no_prepayment";
 export type OrderFields = { topic: string; name: string; phone: string; sheets: string; comment: string };
 export type OrderErrors = Partial<Record<"topic" | "name" | "phone" | "sheets", string>>;
+
+export function createOrderRequestId(): string {
+  // getRandomValues also works when the local preview is opened over LAN HTTP.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 export function validateOrder(values: OrderFields, min: number, max: number): OrderErrors {
   const errors: OrderErrors = {};
@@ -46,7 +56,10 @@ export function parseOrderSubmission(value: unknown, min: number, max: number) {
     if (typeof data[key] !== "string" || data[key].length > limit) throw new Error("Проверьте поля заявки.");
   }
   if (typeof data.number !== "string" || !/^\d{8}$/.test(data.number) || typeof data.requestId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.requestId) || typeof data.urgent !== "boolean") throw new Error("Некорректная заявка.");
+  if (data.paymentOption !== undefined && data.paymentOption !== "pay_now" && data.paymentOption !== "no_prepayment") throw new Error("Выберите способ оформления заявки.");
   const fields: OrderFields = { topic: (data.topic as string).trim(), name: (data.name as string).trim(), phone: data.phone as string, sheets: data.sheets as string, comment: (data.comment as string).trim() };
   if (Object.keys(validateOrder(fields, min, max)).length) throw new Error("Проверьте тему, имя, WhatsApp и количество листов.");
-  return { ...fields, number: data.number, requestId: data.requestId, urgent: data.urgent };
+  // Requests from the previous checkout still require a receipt and keep their original price.
+  const paymentOption = data.paymentOption as PaymentOption | undefined;
+  return { ...fields, number: data.number, requestId: data.requestId, urgent: data.urgent, ...(paymentOption ? { paymentOption } : {}) };
 }

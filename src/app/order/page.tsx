@@ -1,18 +1,20 @@
 import Link from "next/link";
-import { pageMetadata } from "@/lib/seo";
-import { tariff } from "@/lib/config";
+import { orderSeo, pageMetadata } from "@/lib/seo";
+import { servicePageStructuredData } from "@/lib/structured-data";
+import StructuredData from "@/components/StructuredData";
 import SiteHeader from "@/components/SiteHeader";
 import OrderForm from "@/components/OrderForm";
 
 export const metadata = pageMetadata(
-  "Заказать СРС в Бишкеке — расчёт стоимости | pisaka",
-  `Закажите рукописную СРС в Бишкеке по своей теме. Укажите объём и рассчитайте стоимость: ${tariff.pricePerSheet} сом за лист А4, срочный заказ — ×${tariff.rushMultiplier}.`,
+  orderSeo.title,
+  orderSeo.description,
   "/order",
   "/social/order.jpg",
 );
 
 export default function OrderPage() {
   return <>
+    <StructuredData id="order-structured-data" data={servicePageStructuredData("/order", orderSeo.title, orderSeo.description)}/>
     <Link className="skip-link" href="#main">Перейти к заявке</Link>
     <SiteHeader/>
     <main id="main" className="container order-page">

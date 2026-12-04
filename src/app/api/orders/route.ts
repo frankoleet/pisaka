@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { siteConfig, tariff } from "@/lib/config";
 import { parseOrderSubmission } from "@/lib/order";
-import { calcPrice } from "@/lib/pricing";
+import { calcOrderPrice } from "@/lib/pricing";
 import { MAX_RECEIPT_BYTES, receiptFileError, receiptSignatureMatches } from "@/lib/receipt";
 import { createTelegramDelivery, DeliveryError, telegramConfig } from "@/lib/server/telegram";
 
@@ -13,7 +13,7 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 export async function POST(request: Request) {
   if (request.headers.get("origin") !== new URL(request.url).origin) return json({ error: "Недопустимый источник запроса." }, 403);
   const contentType = request.headers.get("content-type") ?? "";
-  if (!contentType.startsWith("multipart/form-data;")) return json({ error: "Добавьте чек и отправьте заявку ещё раз." }, 415);
+  if (!contentType.startsWith("multipart/form-data;")) return json({ error: "Не удалось прочитать заявку. Обновите страницу и повторите отправку." }, 415);
   const now = Date.now();
   for (const [key, value] of limits) if (value.until <= now) limits.delete(key);
   const ip = (request.headers.get("x-vercel-forwarded-for") ?? request.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
@@ -37,21 +37,27 @@ export async function POST(request: Request) {
     }
     let form;
     try { form = await new Response(new Uint8Array(Buffer.concat(chunks)), { headers: { "Content-Type": contentType } }).formData(); }
-    catch { return json({ error: "Не удалось прочитать заявку и чек. Выберите файл заново." }, 400); }
-    const file = form.get("receipt");
-    if (!(file instanceof File) || form.getAll("receipt").length !== 1) return json({ error: "Добавьте одно фото или скриншот чека." }, 400);
-    const fileError = receiptFileError(file);
-    if (fileError) return json({ error: fileError }, 400);
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (!receiptSignatureMatches(bytes, file.type)) return json({ error: "Файл не соответствует формату изображения. Выберите JPG, PNG или WebP." }, 400);
+    catch { return json({ error: "Не удалось прочитать заявку. Попробуйте отправить её ещё раз." }, 400); }
     const payload = form.get("order");
     let order;
     try {
-      if (typeof payload !== "string" || payload.length > 16000) throw new Error("Invalid order");
+      if (typeof payload !== "string" || payload.length > 16000 || form.getAll("order").length !== 1) throw new Error("Invalid order");
       order = parseOrderSubmission(JSON.parse(payload), siteConfig.minSheets, siteConfig.maxSheets);
     }
     catch { return json({ error: "Проверьте поля заявки: тему, имя, WhatsApp, объём и комментарий." }, 400); }
-    const total = calcPrice(Number(order.sheets), order.urgent, tariff);
+    let file: File | undefined;
+    if (order.paymentOption === "no_prepayment") {
+      if (form.has("receipt")) return json({ error: "Для заявки без предоплаты чек не требуется." }, 400);
+    } else {
+      const candidate = form.get("receipt");
+      if (!(candidate instanceof File) || form.getAll("receipt").length !== 1) return json({ error: "Добавьте одно фото или скриншот чека." }, 400);
+      const fileError = receiptFileError(candidate);
+      if (fileError) return json({ error: fileError }, 400);
+      const bytes = new Uint8Array(await candidate.arrayBuffer());
+      if (!receiptSignatureMatches(bytes, candidate.type)) return json({ error: "Файл не соответствует формату изображения. Выберите JPG, PNG или WebP." }, 400);
+      file = candidate;
+    }
+    const { total } = calcOrderPrice(Number(order.sheets), order.urgent, tariff, order.paymentOption);
     const config = telegramConfig(process.env.TELEGRAM_BOT_TOKEN, process.env.TELEGRAM_CHAT_IDS);
     const receipt = await deliver({ ...order, total }, config, file);
     return json({ order: receipt });

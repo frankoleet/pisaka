@@ -1,0 +1,471 @@
+.handwriting-section {
+  margin-top: 76px;
+}
+
+.handwriting-heading {
+  margin-bottom: 28px;
+}
+
+.handwriting-heading h2 {
+  color: #f5f8fe;
+  font-size: clamp(1.875rem, 3.3vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -.045em;
+  line-height: 1.16;
+}
+
+.handwriting-heading-break {
+  display: none;
+}
+
+.handwriting-description {
+  max-width: 620px;
+  margin-top: 14px;
+  color: #b6c5d6;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.handwriting-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: "controls preview" "actions preview";
+  column-gap: 64px;
+  row-gap: 28px;
+  align-items: start;
+  padding: 38px;
+  border: 1px solid #91bce52e;
+  border-radius: 28px;
+  background: linear-gradient(120deg, #152234, #111b2a 53%, #142b43);
+  box-shadow: inset 0 1px #ffffff06;
+}
+
+.handwriting-controls {
+  grid-area: controls;
+  min-width: 0;
+}
+
+.handwriting-topic-field label,
+.handwriting-handwriting-field legend {
+  display: block;
+  margin-bottom: 10px;
+  color: #f0f5fc;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.handwriting-topic-field input {
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 13px 15px;
+  border: 1px solid #50667e;
+  border-radius: 12px;
+  background: #0c1522;
+  color: #f5f8ff;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.handwriting-topic-field input::placeholder {
+  color: #91a4ba;
+  font-size: 1rem;
+}
+
+.handwriting-topic-field input:hover {
+  border-color: #84b6e3;
+}
+
+.handwriting-handwriting-field {
+  min-width: 0;
+  margin: 27px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.handwriting-handwriting-field legend {
+  padding: 0;
+}
+
+.handwriting-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.handwriting-choice {
+  position: relative;
+  min-width: 0;
+}
+
+.handwriting-choice .handwriting-radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+}
+
+.handwriting-choice-label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 132px;
+  padding: 17px 15px 14px;
+  border: 1px solid #8ba8c43d;
+  border-radius: 15px;
+  background: #17283c;
+  cursor: pointer;
+  transition: background-color 160ms, border-color 160ms;
+}
+
+.handwriting-radio:checked + .handwriting-choice-label {
+  border-color: #83c6ff;
+  background: #214263;
+  box-shadow: inset 0 0 0 1px #83c6ff;
+}
+
+.handwriting-radio:focus-visible + .handwriting-choice-label {
+  outline: 3px solid #91cdff;
+  outline-offset: 4px;
+}
+
+.handwriting-choice-label:hover {
+  border-color: #a4c7e7;
+}
+
+.handwriting-choice-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  color: #a0d6ff;
+  opacity: 0;
+}
+
+.handwriting-choice-check svg {
+  width: 18px;
+  height: 18px;
+}
+
+.handwriting-radio:checked + .handwriting-choice-label .handwriting-choice-check {
+  opacity: 1;
+}
+
+.handwriting-choice-sample {
+  display: block;
+  margin-bottom: 10px;
+  color: #c3dfff;
+  font-size: 1.625rem;
+  font-weight: 400;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+
+.handwriting-choice-name {
+  color: #f2f7ff;
+  font-size: .9375rem;
+  font-weight: 650;
+}
+
+.handwriting-choice-description {
+  margin-top: 3px;
+  color: #abbfd4;
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+
+.handwriting-preview {
+  grid-area: preview;
+  min-width: 0;
+  margin: 0;
+}
+
+.handwriting-desk {
+  display: grid;
+  place-items: center;
+  padding: 24px 18px 26px;
+  background: radial-gradient(ellipse at 50% 55%, #76baff24, transparent 70%);
+}
+
+.handwriting-paper-button {
+  position: relative;
+  display: block;
+  width: min(100%, 330px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  text-align: left;
+  transform: rotate(-2deg);
+}
+
+.handwriting-paper-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid #d4e1ee;
+  border-radius: 2px;
+  background: #dbe5f0;
+  transform: translate(6px, 6px) rotate(2.5deg);
+}
+
+.handwriting-paper {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  container-type: inline-size;
+  border-radius: 2px;
+  background: linear-gradient(110deg, #fff, #f7f9fc 70%, #eef2f7);
+  color: #244f91;
+  box-shadow: 0 15px 35px #0005, inset -3px 0 8px #263e5412;
+  font-weight: 400;
+  font-synthesis: none;
+  text-shadow: .2px .15px #244f9126;
+}
+
+.handwriting-paper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' opacity='.22' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  opacity: .12;
+  pointer-events: none;
+}
+
+.handwriting-paper-content {
+  position: absolute;
+  inset: 8% 9% 6.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  font-size: 5cqi;
+  line-height: 1.65;
+}
+
+.handwriting-paper-content > span {
+  flex-shrink: 0;
+}
+
+.handwriting-paper-eyebrow {
+  display: block;
+  margin-bottom: 5cqi;
+  font-size: 3.8cqi;
+  text-align: center;
+}
+
+.handwriting-paper-title {
+  display: block;
+  flex-shrink: 0;
+  margin-bottom: 5cqi;
+  font-size: 7.1cqi;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.handwriting-paper[data-topic-size="medium"] .handwriting-paper-title {
+  margin-bottom: 3cqi;
+  font-size: 5.5cqi;
+  line-height: 1.35;
+}
+
+.handwriting-paper[data-topic-size="long"] .handwriting-paper-title {
+  margin-bottom: 3cqi;
+  font-size: 5cqi;
+  line-height: 1.35;
+}
+
+.handwriting-paper[data-topic-size="long"] .handwriting-paper-eyebrow {
+  margin-bottom: 3.5cqi;
+}
+
+.handwriting-paper-introduction {
+  margin-bottom: 2cqi;
+  font-size: 5.4cqi;
+}
+
+.handwriting-paper-text {
+  display: block;
+  margin-bottom: 2.5cqi;
+  text-indent: 5cqi;
+}
+
+.handwriting-paper-text:nth-of-type(5) {
+  transform: rotate(-.35deg);
+}
+
+.handwriting-paper-number {
+  margin-top: auto;
+  padding-top: 2cqi;
+  font-size: 4cqi;
+  text-align: center;
+}
+
+.handwriting-paper[data-handwriting="flowing"] .handwriting-paper-content {
+  font-size: 5.8cqi;
+  line-height: 1.45;
+}
+
+.handwriting-paper[data-handwriting="compact"] .handwriting-paper-content {
+  font-size: 5.1cqi;
+  line-height: 1.65;
+}
+
+.handwriting-paper[data-handwriting="slanted"] .handwriting-paper-content {
+  font-size: 5.7cqi;
+  line-height: 1.5;
+}
+
+.handwriting-zoom-badge {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid #27446324;
+  border-radius: 100px;
+  background: #f8fbff;
+  color: #284d73;
+  font-family: var(--font-sans);
+  font-size: .75rem;
+  line-height: 1.5;
+  transform: rotate(2deg);
+}
+
+.handwriting-zoom-badge svg {
+  width: 15px;
+  height: 15px;
+}
+
+.handwriting-actions {
+  grid-area: actions;
+  min-width: 0;
+}
+
+.handwriting-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 15px 20px;
+}
+
+.handwriting-submit {
+  min-height: 50px;
+  padding-inline: 23px;
+  font-size: .9375rem;
+}
+
+.handwriting-price {
+  color: #edf6ff;
+  font-size: 1.125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.handwriting-price > span {
+  display: block;
+  margin-top: 1px;
+  color: #a5b8cd;
+  font-size: .8125rem;
+  font-weight: 400;
+}
+
+.handwriting-dialog {
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #7899b861;
+  border-radius: 22px;
+  background: #142235;
+  color: #e9f3ff;
+  overscroll-behavior: contain;
+}
+
+.handwriting-dialog::backdrop {
+  background: #050b14c9;
+  backdrop-filter: blur(8px);
+}
+
+.handwriting-dialog-content {
+  padding: 24px 30px;
+}
+
+.handwriting-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.handwriting-dialog-header h3 {
+  font-size: 1.125rem;
+}
+
+.handwriting-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #7899b869;
+  border-radius: 10px;
+  background: #1e3750;
+  color: #ecf6ff;
+  font-size: .875rem;
+}
+
+.handwriting-close span {
+  font-size: 1.375rem;
+}
+
+@media (max-width: 1000px) {
+  .handwriting-layout { gap: 24px 30px; padding: 28px; }
+  .handwriting-choice-label { padding-inline: 12px; }
+  .handwriting-choice-description { font-size: .75rem; }
+  .handwriting-desk { padding-inline: 10px; }
+}
+
+@media (max-width: 760px) {
+  .handwriting-section { margin-top: 56px; }
+  .handwriting-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "controls" "preview" "actions"; gap: 30px; }
+  .handwriting-preview { width: min(100%, 440px); justify-self: center; }
+  .handwriting-desk { padding-block: 22px 28px; }
+  .handwriting-choice-description { font-size: .8125rem; }
+  .handwriting-actions { text-align: center; }
+  .handwriting-action-row { justify-content: center; }
+}
+
+@media (max-width: 480px) {
+  .handwriting-heading { margin-bottom: 22px; }
+  .handwriting-heading-break { display: block; }
+  .handwriting-description { font-size: .9375rem; }
+  .handwriting-layout { margin-inline: -4px; padding: 22px 16px; border-radius: 22px; }
+  .handwriting-choices { gap: 10px; }
+  .handwriting-choice-label { min-height: 128px; padding: 18px 11px 13px; }
+  .handwriting-choice-sample { font-size: clamp(1.125rem, 5.4vw, 1.5rem); }
+  .handwriting-choice-name { font-size: .875rem; }
+  .handwriting-choice-description { font-size: .75rem; }
+  .handwriting-choice-check { top: 8px; right: 8px; }
+  .handwriting-choice-check svg { width: 15px; height: 15px; }
+  .handwriting-action-row { gap: 15px; }
+  .handwriting-submit { width: 100%; }
+  .handwriting-price { display: flex; align-items: baseline; gap: 7px; font-size: 1rem; }
+  .handwriting-price > span { display: inline; }
+  .handwriting-dialog-content { padding: 18px 16px; }
+  .handwriting-dialog-header { gap: 8px; }
+  .handwriting-dialog-header h3 { font-size: 1rem; }
+  .handwriting-close { gap: 7px; padding-inline: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handwriting-choice-label { transition: none; }
+}

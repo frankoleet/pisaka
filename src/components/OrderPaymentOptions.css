@@ -1,0 +1,112 @@
+.checkout-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checkout-payment-options {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 24px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.checkout-payment-options legend {
+  margin-bottom: 12px;
+  padding: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.checkout-payment-choice {
+  position: relative;
+  display: block;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.checkout .checkout-payment-choice > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+}
+
+.checkout-payment-card {
+  position: relative;
+  display: block;
+  padding: 16px 48px 16px 16px;
+  border: 1px solid #526780;
+  border-radius: 14px;
+  background: #162334;
+}
+
+.checkout-payment-card::after {
+  content: "";
+  position: absolute;
+  top: 20px;
+  right: 16px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #91a8bf;
+  border-radius: 50%;
+}
+
+.checkout-payment-card strong {
+  display: block;
+  color: #edf5ff;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.checkout-payment-card > span {
+  display: block;
+  margin-top: 5px;
+  color: #b1c2d5;
+  font-size: .875rem;
+  line-height: 1.6;
+}
+
+.checkout-payment-choice > input:checked + .checkout-payment-card {
+  border-color: #86c8ff;
+  background: #203c57;
+  box-shadow: inset 0 0 0 1px #86c8ff;
+}
+
+.checkout-payment-choice > input:checked + .checkout-payment-card::after {
+  border: 5px solid #9dd3ff;
+  background: #203c57;
+}
+
+.checkout-payment-choice > input:focus-visible + .checkout-payment-card {
+  outline: 3px solid #91cdff;
+  outline-offset: 4px;
+}
+
+.checkout-payment-choice:hover .checkout-payment-card {
+  border-color: #a9cced;
+}
+
+.checkout-original-price {
+  margin-right: 8px;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.checkout-primary:disabled {
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .checkout-payment-card { padding: 14px 40px 14px 13px; }
+  .checkout-payment-card::after { right: 12px; top: 18px; }
+}

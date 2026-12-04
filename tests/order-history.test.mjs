@@ -56,3 +56,12 @@ test("некорректные контакты не подставляются 
   const [saved] = readOrders(storage(JSON.stringify([{ ...order, contact }])));
   assert.deepEqual(saved.contact, { name: "Алия", phone: "+996 555 123 456" });
 });
+
+test("обе новые заявки сохраняют способ оплаты и сумму рядом со старыми заказами", () => {
+  const store = storage(JSON.stringify([order]));
+  const unpaid = { ...order, number: "11112222", demo: false, paymentOption: "no_prepayment" };
+  const payNow = { ...order, number: "33334444", demo: false, paymentOption: "pay_now", total: 427.5 };
+  saveOrder(store, unpaid);
+  saveOrder(store, payNow);
+  assert.deepEqual(readOrders(store), [payNow, unpaid, order]);
+});

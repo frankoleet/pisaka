@@ -2,13 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { QR_IMAGE_URL, siteConfig, tariff } from "@/lib/config";
-import { calcPrice, formatSom, sheetWord } from "@/lib/pricing";
-import { editWhatsAppNumber, validateOrder, ORDER_LIMITS, type OrderFields, type OrderErrors } from "@/lib/order";
+import { calcPrice, calcOrderPrice, PAY_NOW_DISCOUNT_PERCENT, formatSom, sheetWord } from "@/lib/pricing";
+import { createOrderRequestId, editWhatsAppNumber, validateOrder, ORDER_LIMITS, type OrderFields, type OrderErrors, type PaymentOption } from "@/lib/order";
 import Icon from "./Icon";
 import { readOrders, saveOrder, type SavedOrder } from "@/lib/order-history";
 import { RECEIPT_ACCEPT, receiptFileError, receiptSignatureMatches } from "@/lib/receipt";
+import { getHandwritingStyle } from "@/lib/handwriting";
+import "./OrderPaymentOptions.css";
 
 type Stage = "application" | "payment" | "complete";
+const priceFormatter = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 
 function AnimatedPrice({ value }: { value: number }) {
   const [displayValue, setDisplayValue] = useState(value);
@@ -26,7 +29,7 @@ function AnimatedPrice({ value }: { value: number }) {
       const elapsed = Date.now() - startTime;
       const progress = motion.matches ? 1 : Math.min(elapsed / duration, 1);
       const easeOut = 1 - Math.pow(1 - progress, 3);
-      const current = Math.round(start + (end - start) * easeOut);
+      const current = Math.round((start + (end - start) * easeOut) * 100) / 100;
       currentValue.current = current;
       setDisplayValue(current);
 
@@ -47,13 +50,14 @@ function AnimatedPrice({ value }: { value: number }) {
     };
   }, [value]);
 
-  return <><span aria-hidden="true">{new Intl.NumberFormat("ru-RU").format(displayValue)}</span><span className="sr-only">{new Intl.NumberFormat("ru-RU").format(value)}</span></>;
+  return <><span aria-hidden="true">{priceFormatter.format(displayValue)}</span><span className="sr-only">{priceFormatter.format(value)}</span></>;
 }
 
 export default function OrderForm() {
   const [stage, setStage] = useState<Stage>("application");
   const [values, setValues] = useState<OrderFields>({ topic: "", name: "", phone: "+996 ", sheets: "10", comment: "" });
   const [urgent, setUrgent] = useState(false);
+  const [paymentOption, setPaymentOption] = useState<PaymentOption>("no_prepayment");
   const [errors, setErrors] = useState<OrderErrors>({});
   const [orderNumber, setOrderNumber] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
@@ -67,7 +71,7 @@ export default function OrderForm() {
   const proofSelection = useRef(0);
   const proofInput = useRef<HTMLInputElement>(null);
   const sendingLock = useRef(false);
-  const submission = useRef({ signature: "", id: "" });
+  const submission = useRef<{ signature: string; id: string; fileBytes: Uint8Array | null }>({ signature: "", id: "", fileBytes: null });
   const formRef = useRef<HTMLFormElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
   const stageTitle = useRef<HTMLHeadingElement>(null);
@@ -75,13 +79,22 @@ export default function OrderForm() {
   const count = Number(values.sheets);
   const validCount = values.sheets.trim() !== "" && Number.isInteger(count) && count >= siteConfig.minSheets && count <= siteConfig.maxSheets;
   const base = validCount ? calcPrice(count, false, tariff) : null;
-  const total = validCount ? calcPrice(count, urgent, tariff) : null;
+  const price = validCount ? calcOrderPrice(count, urgent, tariff, paymentOption) : null;
+  const total = price?.total ?? null;
+  const payNow = paymentOption === "pay_now";
   const surcharge = base === null ? null : base * (tariff.rushMultiplier - 1);
 
   useEffect(() => {
-    const number = new URLSearchParams(window.location.search).get("repeat");
-    if (!number) return;
+    const params = new URLSearchParams(window.location.search);
+    const number = params.get("repeat");
+    const handwriting = getHandwritingStyle(params.get("handwriting"));
+    const topic = (params.get("topic") ?? "").trim().slice(0, ORDER_LIMITS.topic);
+    if (!number && !topic && !handwriting) return;
     const initialRead = window.requestAnimationFrame(() => {
+      if (!number) {
+        setValues(previous => ({ ...previous, topic, comment: handwriting ? `Почерк: ${handwriting.label}. Формат: белый А4.` : "" }));
+        return;
+      }
       let contact: SavedOrder["contact"];
       try {
         contact = readOrders(window.localStorage).find(order => order.number === number)?.contact;
@@ -145,20 +158,23 @@ export default function OrderForm() {
     });
   }
 
-  async function completeOrder() {
-    if (total === null || stage !== "payment" || sendingLock.current || !proof || checkingProof) return;
+  async function sendOrder(number: string) {
+    if (total === null || sendingLock.current || (payNow ? stage !== "payment" || !proof || checkingProof : stage !== "application")) return;
     sendingLock.current = true;
     setSending(true);
     setStorageError("");
     try {
-      const payload = { ...values, number: orderNumber, urgent };
-      const digest = await crypto.subtle.digest("SHA-256", await proof.file.arrayBuffer());
-      const proofHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-      const signature = JSON.stringify(payload) + proofHash;
-      if (submission.current.signature !== signature) submission.current = { signature, id: crypto.randomUUID() };
+      const payload = { ...values, number, urgent, paymentOption };
+      const file = payNow ? proof!.file : null;
+      const fileBytes = file ? new Uint8Array(await file.arrayBuffer()) : null;
+      const previousBytes = submission.current.fileBytes;
+      const sameFile = previousBytes === null ? fileBytes === null : fileBytes !== null && previousBytes.length === fileBytes.length && previousBytes.every((byte, index) => byte === fileBytes[index]);
+      // Re-selecting the same receipt must keep the retry ID, including over LAN HTTP.
+      const signature = JSON.stringify(payload);
+      if (submission.current.signature !== signature || !sameFile) submission.current = { signature, id: createOrderRequestId(), fileBytes };
       const form = new FormData();
       form.set("order", JSON.stringify({ ...payload, requestId: submission.current.id }));
-      form.set("receipt", proof.file);
+      if (file) form.set("receipt", file);
       const response = await fetch("/api/orders", {
         method: "POST", body: form,
         signal: AbortSignal.timeout(45000),
@@ -166,7 +182,7 @@ export default function OrderForm() {
       const result = await response.json();
       if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "Не удалось отправить заявку. Попробуйте ещё раз.");
       const receipt = result.order as SavedOrder;
-      if (!receipt || receipt.number !== orderNumber || receipt.status !== "sent" || receipt.demo !== false) throw new Error("Не удалось подтвердить отправку. Повторите попытку.");
+      if (!receipt || receipt.number !== number || receipt.status !== "sent" || receipt.demo !== false || receipt.paymentOption !== paymentOption || receipt.total !== total) throw new Error("Не удалось подтвердить отправку. Повторите попытку.");
       try {
         saveOrder(window.localStorage, { ...receipt, contact: { name: values.name.trim(), phone: values.phone } });
         setHistoryWarning("");
@@ -191,6 +207,7 @@ export default function OrderForm() {
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sendingLock.current) return;
     const next = validateOrder(values, siteConfig.minSheets, siteConfig.maxSheets);
     setErrors(next);
     const first = Object.keys(next)[0];
@@ -199,8 +216,10 @@ export default function OrderForm() {
       return;
     }
     // Stable display number; requestId separately identifies delivery retries.
-    if (!orderNumber) setOrderNumber(String(10000000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000000));
-    setStage("payment");
+    const number = orderNumber || String(10000000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000000);
+    if (!orderNumber) setOrderNumber(number);
+    if (payNow) setStage("payment");
+    else void sendOrder(number);
   }
 
   function fieldError(field: keyof OrderErrors) {
@@ -219,16 +238,17 @@ export default function OrderForm() {
       <li className="progress-connector" aria-hidden="true"/>
       <li className={stage === "payment" ? "active" : stage === "complete" ? "done" : ""} aria-current={stage === "payment" ? "step" : undefined}>
         <span className="progress-number">{stage === "complete" ? <Icon name="check"/> : "2"}</span>
-        <span>Оплата</span>
+        <span>{payNow ? "Оплата" : "Отправка"}</span>
       </li>
     </ol>
-    <h1 className="checkout-heading">Закажите СРС по вашей теме</h1>
+    <h1 className="checkout-heading">Заказать СРС и конспекты в Бишкеке</h1>
     <p className="checkout-hint">{siteConfig.timing} {siteConfig.urgentTiming}</p>
     
 
-    {stage === "application" && <form key="application" className="checkout-panel checkout-stage" ref={formRef} noValidate onSubmit={submit}>
+    {stage === "application" && <form key="application" className="checkout-panel checkout-stage" ref={formRef} noValidate onSubmit={submit} aria-busy={sending}>
       <h2 ref={stageTitle} tabIndex={-1} className="checkout-stage-title">Заявка</h2>
       {repeatNotice && <p className="checkout-repeat-note" role="status"><Icon name="repeat"/><span>{repeatNotice}</span></p>}
+      <fieldset className="checkout-fields" disabled={sending}>
       <div className="checkout-field">
         <label htmlFor="topic">Тема или предмет <span>*</span></label>
         <input id="topic" name="topic" placeholder="Например, история Кыргызстана: Великий шёлковый путь" value={values.topic} onChange={e => change("topic", e.target.value)} maxLength={ORDER_LIMITS.topic} required {...bindings("topic")}/>
@@ -280,13 +300,26 @@ export default function OrderForm() {
         <input type="checkbox" role="switch" checked={urgent} onChange={e => setUrgent(e.target.checked)}/>
         <span className="switch-track" aria-hidden="true"/>
       </label>
-      <p className="checkout-price" aria-live="polite" aria-atomic="true">{total === null ? "Укажите от 1 до 100 целых листов" : count + " " + sheetWord(count) + " — "}<span className="price-highlight">{total !== null && <AnimatedPrice value={total} />} {total !== null && "сом"}</span></p>
+      <fieldset className="checkout-payment-options">
+        <legend>Как оформить заявку</legend>
+        <label className="checkout-payment-choice">
+          <input type="radio" name="paymentOption" value="no_prepayment" checked={!payNow} onChange={() => { setPaymentOption("no_prepayment"); removeProof(); setStorageError(""); }}/>
+          <span className="checkout-payment-card"><strong>Оставить заявку без предоплаты</strong><span>Сначала согласуем текст и сроки в WhatsApp.</span></span>
+        </label>
+        <label className="checkout-payment-choice">
+          <input type="radio" name="paymentOption" value="pay_now" checked={payNow} onChange={() => { setPaymentOption("pay_now"); setStorageError(""); }}/>
+          <span className="checkout-payment-card"><strong>Оплатить сразу со скидкой {PAY_NOW_DISCOUNT_PERCENT}%</strong><span>Оплатите по QR и прикрепите чек.</span></span>
+        </label>
+      </fieldset>
+      <p className="checkout-price" aria-live="polite" aria-atomic="true">{total === null ? "Укажите от 1 до 100 целых листов" : count + " " + sheetWord(count) + " — "}{price && payNow && <s className="checkout-original-price">{formatSom(price.subtotal)}</s>} <span className="price-highlight">{total !== null && <AnimatedPrice value={total} />} {total !== null && "сом"}</span></p>
       <div className="checkout-field">
         <label htmlFor="comment">Комментарий <span className="checkout-optional">необязательно</span></label>
         <textarea id="comment" name="comment" rows={3} maxLength={ORDER_LIMITS.comment} placeholder="Срок, требования или пожелания" value={values.comment} onChange={e => change("comment", e.target.value)}/>
       </div>
       <p className="checkout-error" role="alert">{Object.values(errors).some(Boolean) ? "Проверьте отмеченные поля." : ""}</p>
-      <button type="submit" className="button checkout-primary">Перейти к оплате <Icon name="arrow"/></button>
+      {storageError && <p className="checkout-error" role="alert">{storageError}</p>}
+      <button type="submit" className="button checkout-primary" disabled={sending}>{sending ? "Отправляем заявку…" : payNow ? "Перейти к оплате" : "Отправить заявку без оплаты"}</button>
+      </fieldset>
     </form>}
 
     {stage === "payment" && <div key="payment" className="checkout-panel checkout-stage">
@@ -296,6 +329,7 @@ export default function OrderForm() {
         <div><dt>Количество</dt><dd>{count} {sheetWord(count)}</dd></div>
         <div><dt>Режим</dt><dd>{urgent ? "Срочный" : "Обычный"}</dd></div>
         <div><dt>Имя</dt><dd>{values.name.trim()}</dd></div>
+        <div><dt>Скидка {PAY_NOW_DISCOUNT_PERCENT}%</dt><dd>−{formatSom(price?.discount ?? 0)}</dd></div>
       </dl>
       <div className="payment-reference"><strong>Заказ №{orderNumber}</strong></div>
       <div className="checkout-total"><span className="checkout-hint">К оплате</span><p><strong><AnimatedPrice value={total ?? 0} /></strong><span>сом</span></p></div>
@@ -318,7 +352,7 @@ export default function OrderForm() {
         </div>}
         {proofError && <p id="receipt-error" className="checkout-error" role="alert">{proofError}</p>}
       </div>
-      <button type="button" className="button checkout-primary" onClick={completeOrder} disabled={sending || !proof || checkingProof} aria-busy={sending} aria-describedby="payment-receipt-status">{sending ? "Отправляем заявку и чек…" : "Я оплатил(а) — отправить заявку"}</button>
+      <button type="button" className="button checkout-primary" onClick={() => void sendOrder(orderNumber)} disabled={sending || !proof || checkingProof} aria-busy={sending} aria-describedby="payment-receipt-status">{sending ? "Отправляем заявку и чек…" : "Я оплатил(а) — отправить заявку"}</button>
       <p id="payment-receipt-status" className="checkout-payment-note" role="status">{!proof ? "Добавьте чек, чтобы отправить заявку." : "Чек добавлен — можно отправить заявку."}</p>
       <p className="checkout-error" role="alert">{storageError}</p>
       <p className="checkout-payment-note">Далее свяжемся с вами в WhatsApp</p>
@@ -327,8 +361,8 @@ export default function OrderForm() {
     {stage === "complete" && <div key="complete" className="checkout-panel checkout-stage checkout-complete">
       <span className="complete-icon"><Icon name="check"/></span>
       <h2 ref={stageTitle} tabIndex={-1} className="checkout-stage-title">Заявка отправлена</h2>
-      <p className="complete-number">Заказ №{orderNumber}</p>
-      <p>Мы свяжемся с вами в WhatsApp в ближайшее время</p>
+      <p className="complete-number">Заявка №{orderNumber}</p>
+      <p>{payNow ? "Проверим оплату и свяжемся с вами в WhatsApp." : "Напишем вам в WhatsApp, чтобы согласовать текст, сроки и оплату."}</p>
       <p className="checkout-hint">{historyWarning || "Заказ сохранён в этом браузере и доступен в разделе «Мои заказы»."}</p>
       <a className="button checkout-primary" href="/orders">Мои заказы</a>
     </div>}

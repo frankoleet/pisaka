@@ -71,7 +71,7 @@ test("неуспешная загрузка чека не подтверждае
   assert.deepEqual(methods, ["sendMessage", "sendDocument", "sendDocument"]);
   await assert.rejects(deliver(order, oneChat, new Blob(["different"])), error => error.status === 409);
 });
-test("без чека отправка в Telegram не начинается", async () => {
+test("без чека оплаченная заявка не отправляется в Telegram", async () => {
   let calls = 0;
   const deliver = createTelegramDelivery(async () => { calls++; return success(); });
   await assert.rejects(deliver(order, config, new Blob()), error => error.status === 400);
@@ -83,4 +83,50 @@ test("сообщение содержит контакт, комментарий
   assert.match(text, /Требования/);
   assert.match(text, /проверить вручную/);
   assert.ok(telegramMessage({ ...order, topic: "я".repeat(300), name: "я".repeat(100), comment: "я".repeat(2000) }).length < 4096);
+});
+
+test("заявка без предоплаты отправляет только текст, повтор не создаёт дубликаты", async () => {
+  const calls = [];
+  const deliver = createTelegramDelivery(async (url, options) => { calls.push({ method: url.split("/").at(-1), data: JSON.parse(options.body) }); return success(); });
+  const unpaid = { ...order, paymentOption: "no_prepayment" };
+  const [first, second] = await Promise.all([deliver(unpaid, config), deliver(unpaid, config)]);
+  assert.deepEqual(first, second);
+  assert.equal(first.paymentOption, "no_prepayment");
+  assert.equal(first.total, 450);
+  await deliver(unpaid, config);
+  assert.equal(calls.length, 2);
+  assert(calls.every(call => call.method === "sendMessage"));
+  assert.match(calls[0].data.text, /Нужно согласование · не оплачено/);
+  assert.match(calls[0].data.text, /К оплате сейчас: 0 сом/);
+  assert.doesNotMatch(calls[0].data.text, /Я оплатил|проверить вручную/);
+  await assert.rejects(deliver({ ...unpaid, paymentOption: "pay_now", total: 427.5 }, config, proof), error => error.status === 409);
+});
+
+test("неоплаченная заявка после частичной доставки повторяется только для недоставленного чата", async () => {
+  const calls = [];
+  let fail = true;
+  const deliver = createTelegramDelivery(async (_url, options) => {
+    const { chat_id } = JSON.parse(options.body);
+    calls.push(chat_id);
+    return chat_id === "-100222" && fail ? Response.json({ ok: false }, { status: 403 }) : success();
+  });
+  const unpaid = { ...order, paymentOption: "no_prepayment" };
+  await assert.rejects(deliver(unpaid, config), error => error.status === 502);
+  fail = false;
+  await deliver(unpaid, config);
+  assert.deepEqual(calls, ["111", "-100222", "-100222"]);
+});
+
+test("оплата со скидкой требует чек и остаётся неподтверждённой до ручной проверки", async () => {
+  let calls = 0;
+  const deliver = createTelegramDelivery(async () => { calls++; return success(); });
+  const payNow = { ...order, paymentOption: "pay_now", total: 427.5 };
+  await assert.rejects(deliver(payNow, config), error => error.status === 400);
+  assert.equal(calls, 0);
+  const receipt = await deliver(payNow, { ...config, chats: ["111"] }, proof);
+  assert.equal(calls, 2);
+  assert.equal(receipt.paymentOption, "pay_now");
+  assert.equal(receipt.total, 427.5);
+  assert.match(telegramMessage(payNow), /Сумма со скидкой 5%: 427,5 сом/);
+  assert.match(telegramMessage(payNow), /перевод ещё не подтверждён/);
 });

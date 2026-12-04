@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatWhatsApp, editWhatsAppNumber, validateOrder } from "../src/lib/order.ts";
+import { createOrderRequestId, formatWhatsApp, editWhatsAppNumber, parseOrderSubmission, validateOrder } from "../src/lib/order.ts";
 
 const valid = { topic: "История", name: "Алия", phone: "+996 555 123 456", sheets: "10", comment: "" };
 test("маска WhatsApp: ввод, вставка, очистка", () => {
@@ -29,4 +29,16 @@ test("лимит от 1 до 100, без дробей и пустого знач
 test("ограничения имени и темы действуют при валидации", () => {
   assert.ok(validateOrder({ ...valid, name: "я".repeat(21) }, 1, 100).name);
   assert.ok(validateOrder({ ...valid, topic: "я".repeat(301) }, 1, 100).topic);
+});
+
+test("сервер принимает два способа заявки, проверяет идентификатор и игнорирует цену клиента", () => {
+  const submission = { ...valid, number: "12345678", requestId: createOrderRequestId(), urgent: false, total: 1, discount: 100 };
+  for (const paymentOption of ["pay_now", "no_prepayment"]) {
+    const parsed = parseOrderSubmission({ ...submission, paymentOption }, 1, 100);
+    assert.equal(parsed.paymentOption, paymentOption);
+    assert.equal("total" in parsed, false);
+    assert.equal("discount" in parsed, false);
+  }
+  for (const paymentOption of [null, "", "paid", false, [], {}]) assert.throws(() => parseOrderSubmission({ ...submission, paymentOption }, 1, 100));
+  assert.equal(parseOrderSubmission(submission, 1, 100).paymentOption, undefined);
 });
